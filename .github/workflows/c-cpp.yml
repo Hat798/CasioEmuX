@@ -23,35 +23,15 @@ jobs:
           update: true
           install: >-
             mingw-w64-ucrt-x86_64-gcc
-            mingw-w64-ucrt-x86_64-cmake
-            mingw-w64-ucrt-x86_64-meson
-            mingw-w64-ucrt-x86_64-ninja
-            mingw-w64-ucrt-x86_64-make
-            mingw-w64-ucrt-x86_64-pkg-config
             mingw-w64-ucrt-x86_64-SDL2
             mingw-w64-ucrt-x86_64-SDL2_image
             mingw-w64-ucrt-x86_64-lua
 
       - name: Build CasioEmuX
         run: |
-          ls -la
           cd emulator
-          ls -la
-          if [ -f build.sh ]; then
-            chmod +x build.sh
-            ./build.sh
-          elif [ -f CMakeLists.txt ]; then
-            cmake -B build -G Ninja
-            cmake --build build
-          elif [ -f meson.build ]; then
-            meson setup build
-            ninja -C build
-          elif [ -f Makefile ]; then
-            mingw32-make -j4
-          else
-            echo "Khong tim thay file build trong thu muc emulator"
-            exit 1
-          fi
+          cat build.bat
+          cmd.exe /c "build.bat < nul"
 
       - name: Package EXE and DLLs
         run: |
@@ -62,10 +42,11 @@ jobs:
             exit 1
           fi
           cp "$EXE_PATH" dist/
-          ldd "$EXE_PATH" | grep '/ucrt64/bin/' | awk '{print $3}' | xargs -I '{}' cp -v '{}' dist/
-          if [ -d models ]; then
-            cp -r models dist/
-          fi
+          [ -d emulator/dlls ] && cp -r emulator/dlls/* dist/ || true
+          [ -f emulator/lua-common.lua ] && cp emulator/lua-common.lua dist/ || true
+          [ -f emulator/imgui.ini ] && cp emulator/imgui.ini dist/ || true
+          ldd "$EXE_PATH" | grep '/ucrt64/bin/' | awk '{print $3}' | xargs -I '{}' cp -v '{}' dist/ || true
+          [ -d models ] && cp -r models dist/ || true
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
