@@ -1,0 +1,50 @@
+name: Build CasioEmuX Windows
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup MSYS2 (UCRT64)
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-make
+            mingw-w64-ucrt-x86_64-pkg-config
+            mingw-w64-ucrt-x86_64-SDL2
+            mingw-w64-ucrt-x86_64-SDL2_image
+            mingw-w64-ucrt-x86_64-lua
+
+      - name: Build CasioEmuX
+        run: |
+          cd emulator
+          chmod +x build.sh
+          ./build.sh
+
+      - name: Package EXE and DLLs
+        run: |
+          mkdir -p dist
+          EXE_PATH=$(find emulator -maxdepth 3 -name "*.exe" | head -n 1)
+          cp "$EXE_PATH" dist/
+          ldd "$EXE_PATH" | grep '/ucrt64/bin/' | awk '{print $3}' | xargs -I '{}' cp -v '{}' dist/
+          cp -r models dist/
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CasioEmuX-Windows
+          path: dist/
